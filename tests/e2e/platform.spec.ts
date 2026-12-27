@@ -1,4 +1,10 @@
 import { test, expect } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  // Keep the browser inside the demo edition's voting window across reloads.
+  await page.clock.setFixedTime(new Date('2026-10-01T12:00:00Z'));
+});
+
 test('brand loader gates the first opening without replaying on section navigation', async ({
   page,
 }) => {
