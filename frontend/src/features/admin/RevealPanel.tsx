@@ -132,7 +132,10 @@ export function RevealPanel({
   const [showFullRanking, setShowFullRanking] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
-  const rows = results.data ?? [];
+  const hiddenNominees = new Set(
+    results.data?.filter((row) => row.hidden_from_reveal).map((row) => row.nominee_id),
+  );
+  const rows = (results.data ?? []).filter((row) => !hiddenNominees.has(row.nominee_id));
   const activeCategory = categories.find((category) => category.id === activeCategoryId);
   const activeRows = activeCategory ? categoryResults(activeCategory.id, rows) : [];
   const sequence = activeRows.length ? revealOrder(activeRows) : [];
@@ -300,9 +303,12 @@ export function RevealPanel({
                 >
                   <span className="reveal-category-index">{String(index + 1).padStart(2, '0')}</span>
                   <span className="reveal-category-portraits" aria-hidden="true">
-                    {category.nominees.slice(0, 3).map((nominee) => (
-                      <Portrait key={nominee.id} nominee={nominee} name={nominee.display_name} />
-                    ))}
+                    {category.nominees
+                      .filter((nominee) => !hiddenNominees.has(nominee.id))
+                      .slice(0, 3)
+                      .map((nominee) => (
+                        <Portrait key={nominee.id} nominee={nominee} name={nominee.display_name} />
+                      ))}
                   </span>
                   <span className="reveal-category-copy">
                     <strong>{category.name}</strong>

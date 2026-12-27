@@ -5,7 +5,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Database } from '../common/database';
-import { audit, lockEdition } from '../common/domain';
+import { audit, hiddenDiscordIds, lockEdition } from '../common/domain';
 @Injectable()
 export class AnalyticsAdminService {
   constructor(@Inject(Database) private readonly db: Database) {}
@@ -57,8 +57,8 @@ export class AnalyticsAdminService {
   }
   async results(id: string) {
     return this.db.query(
-      `select r.*,m.display_name,c.name category_name from awards.result_snapshots r join awards.members m on m.id=r.nominee_id join awards.categories c on c.id=r.category_id where r.edition_id=$1 order by c.display_order,r.rank`,
-      [id],
+      `select r.*,m.display_name,c.name category_name,m.discord_user_id = any($2::text[]) as hidden_from_reveal from awards.result_snapshots r join awards.members m on m.id=r.nominee_id join awards.categories c on c.id=r.category_id where r.edition_id=$1 order by c.display_order,r.rank`,
+      [id, hiddenDiscordIds],
     );
   }
   async logs(id: string) {

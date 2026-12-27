@@ -16,6 +16,7 @@ export interface Audit {
   actor_id: string;
 }
 export interface Result {
+  hidden_from_reveal?: boolean;
   category_id: string;
   nominee_id: string;
   category_name: string;
