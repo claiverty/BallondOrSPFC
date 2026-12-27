@@ -1,3 +1,4 @@
+import { hiddenDiscordIds } from '../common/domain';
 import {
   Controller,
   ForbiddenException,
@@ -116,7 +117,9 @@ export class DiscordService {
     const members = z
       .array(MemberSchema)
       .parse(await this.request(`/members/search?query=${encodeURIComponent(normalized)}&limit=8`));
-    const value = members.filter((m) => !m.user.bot && !m.pending).map(memberSnapshot);
+    const value = members
+      .filter((m) => !m.user.bot && !m.pending && !hiddenDiscordIds.includes(m.user.id))
+      .map(memberSnapshot);
     if (this.cache.size >= 100) this.cache.delete(this.cache.keys().next().value!);
     this.cache.set(key, { until: Date.now() + 15000, value });
     return value;

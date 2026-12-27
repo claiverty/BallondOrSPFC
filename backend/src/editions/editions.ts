@@ -1,3 +1,4 @@
+import { hiddenDiscordIds } from '../common/domain';
 import {
   Controller,
   Get,
@@ -55,8 +56,8 @@ export class EditionsService {
       'ARCHIVED',
     ].includes(e.status);
     return this.db.query(
-      `select c.id,c.edition_id,c.name,c.slug,c.description,c.image_url,c.display_order,c.max_nominees,c.max_nominations,c.vote_required,c.allow_self_nomination,c.archived, case when $2 then coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'discord_user_id',m.discord_user_id,'display_name',m.display_name,'username',m.username,'avatar_url',m.avatar_url) order by cn.display_order) from awards.category_nominees cn join awards.members m on m.id=cn.nominee_id where cn.category_id=c.id),'[]'::jsonb) else '[]'::jsonb end as nominees from awards.categories c where c.edition_id=$1 and not c.archived order by c.display_order,c.name`,
-      [id, reveal],
+      `select c.id,c.edition_id,c.name,c.slug,c.description,c.image_url,c.display_order,c.max_nominees,c.max_nominations,c.vote_required,c.allow_self_nomination,c.archived, case when $2 then coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'discord_user_id',m.discord_user_id,'display_name',m.display_name,'username',m.username,'avatar_url',m.avatar_url) order by cn.display_order) from awards.category_nominees cn join awards.members m on m.id=cn.nominee_id where cn.category_id=c.id and m.discord_user_id <> all($3::text[])),'[]'::jsonb) else '[]'::jsonb end as nominees from awards.categories c where c.edition_id=$1 and not c.archived order by c.display_order,c.name`,
+      [id, reveal, hiddenDiscordIds],
     );
   }
 }

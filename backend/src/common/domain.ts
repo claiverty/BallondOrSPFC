@@ -1,6 +1,9 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Category, Edition, isOpen } from '@awards/contracts';
 import { PoolClient } from 'pg';
+// Community exclusions apply to public listings and profiles only.
+export const hiddenDiscordIds = ['1450561441382924479'];
+
 export async function lockEdition(c: PoolClient, id: string, write = false): Promise<Edition> {
   const { rows } = await c.query<Edition>(
     `select * from awards.editions where id=$1 for ${write ? 'update' : 'share'}`,

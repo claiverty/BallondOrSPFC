@@ -28,7 +28,7 @@ import {
   validateEligibility,
 } from '../discord/discord';
 import { ZodPipe } from '../common/validation';
-import { category, lockEdition, requireOpen } from '../common/domain';
+import { category, hiddenDiscordIds, lockEdition, requireOpen } from '../common/domain';
 @Injectable()
 export class NominationsService {
   constructor(
@@ -115,8 +115,8 @@ export class NominationsService {
   }
   async mine(user: string, edition: string) {
     return this.db.query(
-      `select n.id,n.category_id,n.member_id,n.manual_name,n.status,m.display_name,m.discord_user_id from awards.nomination_items n left join awards.members m on m.id=n.member_id where n.nominator_user_id=$1 and n.edition_id=$2 order by n.category_id,n.slot`,
-      [user, edition],
+      `select n.id,n.category_id,n.member_id,n.manual_name,n.status,m.display_name,m.discord_user_id from awards.nomination_items n left join awards.members m on m.id=n.member_id where n.nominator_user_id=$1 and n.edition_id=$2 and (m.discord_user_id is null or m.discord_user_id <> all($3::text[])) order by n.category_id,n.slot`,
+      [user, edition, hiddenDiscordIds],
     );
   }
 }
