@@ -55,8 +55,8 @@ export class MemberAdminService {
     );
     const photos = await Promise.allSettled(
       members.map(async (member) => {
-        const profile = memberSnapshot(await this.discord.member(member.discord_user_id));
-        return { ...member, avatar: profile.avatar_url };
+        const avatar = await this.discord.userAvatar(member.discord_user_id);
+        return { ...member, avatar };
       }),
     );
     const updated: string[] = [];

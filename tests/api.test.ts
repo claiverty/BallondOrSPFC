@@ -82,11 +82,15 @@ beforeAll(async () => {
           joined_at: '2025-01-01T00:00:00Z',
         };
       },
+      userAvatar: async (id: string) => {
+        if (missingMember === 'nominee') throw new DiscordMemberNotFoundException();
+        return `https://cdn.discordapp.com/avatars/${id}/new_photo.webp?size=256`;
+      },
       member: async (id: string) => {
         if (discordMemberLookupUnavailable) throw new Error('Discord unavailable');
         if (missingMember === 'nominee') throw new DiscordMemberNotFoundException();
         return {
-          user: { id, username: 'candidate', avatar: 'new_photo' },
+          user: { id, username: 'candidate' },
           roles: [],
           joined_at: '2025-01-01T00:00:00Z',
         };

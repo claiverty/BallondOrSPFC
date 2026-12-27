@@ -61,10 +61,13 @@ export function memberSnapshot(m: GuildMember): Omit<Nominee, 'id'> {
     discord_user_id: m.user.id,
     username: m.user.username,
     display_name: m.nick ?? m.user.global_name ?? m.user.username,
-    avatar_url: m.user.avatar
-      ? `https://cdn.discordapp.com/avatars/${m.user.id}/${m.user.avatar}.webp?size=256`
-      : null,
+    avatar_url: avatarUrl(m.user),
   };
+}
+function avatarUrl(user: GuildMember['user']) {
+  return user.avatar
+    ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=256`
+    : null;
 }
 @Injectable()
 export class DiscordService {
@@ -74,7 +77,7 @@ export class DiscordService {
     if (Date.now() < this.cooldown)
       throw new ServiceUnavailableException('O Discord está ocupado. Aguarde alguns segundos.');
     const response = await fetch(
-      `https://discord.com/api/v10/guilds/${env().DISCORD_GUILD_ID}${path}`,
+      `https://discord.com/api/v10${path}`,
       {
         headers: { Authorization: `Bot ${env().DISCORD_BOT_TOKEN}` },
         signal: AbortSignal.timeout(8000),
@@ -84,8 +87,9 @@ export class DiscordService {
     });
     if (response.status === 404) {
       const body = (await response.json().catch(() => null)) as { code?: number } | null;
-      if (body?.code === 10007 && /^\/members\/\d+$/.test(path))
+      if (body?.code === 10007 && /\/members\/\d+$/.test(path))
         throw new DiscordMemberNotFoundException();
+      if (body?.code === 10013) throw new NotFoundException('Conta do Discord indisponível.');
       throw new ServiceUnavailableException(
         'O bot do Discord ainda não está conectado ao servidor configurado.',
       );
@@ -102,7 +106,13 @@ export class DiscordService {
     return response.json();
   }
   async member(id: string) {
-    return MemberSchema.parse(await this.request(`/members/${snowflake.parse(id)}`));
+    return MemberSchema.parse(
+      await this.request(`/guilds/${env().DISCORD_GUILD_ID}/members/${snowflake.parse(id)}`),
+    );
+  }
+  async userAvatar(id: string) {
+    const user = MemberSchema.shape.user.parse(await this.request(`/users/${snowflake.parse(id)}`));
+    return avatarUrl(user);
   }
   async eligible(id: string, rules?: z.output<typeof RulesSchema>): Promise<GuildMember> {
     const m = await this.member(id);
@@ -116,7 +126,11 @@ export class DiscordService {
     if (cached && cached.until > Date.now()) return cached.value as Omit<Nominee, 'id'>[];
     const members = z
       .array(MemberSchema)
-      .parse(await this.request(`/members/search?query=${encodeURIComponent(normalized)}&limit=8`));
+      .parse(
+        await this.request(
+          `/guilds/${env().DISCORD_GUILD_ID}/members/search?query=${encodeURIComponent(normalized)}&limit=8`,
+        ),
+      );
     const value = members
       .filter((m) => !m.user.bot && !m.pending && !hiddenDiscordIds.includes(m.user.id))
       .map(memberSnapshot);
