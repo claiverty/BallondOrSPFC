@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import { Database } from '../common/database';
+import { hiddenDiscordIds } from '../common/domain';
 import { DiscordService, memberSnapshot } from '../discord/discord';
 
 export interface HistoricalMember {
@@ -41,6 +42,43 @@ export class MemberAdminService {
       group by m.id
       order by is_linked asc, wins desc, m.display_name asc`,
     );
+  }
+
+  async refreshAvatars(actor: { id: string; role: string }, ids: string[]) {
+    if (actor.role !== 'super_admin')
+      throw new ForbiddenException('Somente super_admin pode atualizar as fotos.');
+    const members = await this.db.query<{ id: string; discord_user_id: string }>(
+      `select id,discord_user_id from awards.members
+       where id=any($1::uuid[]) and not starts_with(discord_user_id,'92000000000000000')
+         and discord_user_id <> all($2::text[])`,
+      [ids, hiddenDiscordIds],
+    );
+    const photos = await Promise.allSettled(
+      members.map(async (member) => {
+        const profile = memberSnapshot(await this.discord.member(member.discord_user_id));
+        return { ...member, avatar: profile.avatar_url };
+      }),
+    );
+    const updated: string[] = [];
+    await this.db.transaction(async (c) => {
+      for (const photo of photos) {
+        if (photo.status !== 'fulfilled') continue;
+        const { id, discord_user_id, avatar } = photo.value;
+        const result = await c.query(
+          `update awards.members set avatar_url=$3,updated_at=now()
+           where id=$1 and discord_user_id=$2 and avatar_url is distinct from $3`,
+          [id, discord_user_id, avatar],
+        );
+        if (result.rowCount) updated.push(id);
+      }
+      if (updated.length)
+        await c.query(
+          `insert into awards.audit_logs(actor_id,action,reason,details)
+           values($1,'member.avatars_refreshed','Atualização das fotos do Discord',$2)`,
+          [actor.id, JSON.stringify({ member_ids: updated })],
+        );
+    });
+    return { updated: updated.length, unavailable: photos.filter((p) => p.status === 'rejected').length };
   }
 
   async link(

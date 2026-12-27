@@ -6,7 +6,7 @@ import { useEdition, useCategories, useEditions, useWinners } from '../lib/queri
 import { demoMode, request } from '../lib/auth';
 import { demoAllWinners, demoMembers } from '../lib/demo';
 import { winnerCardAssets } from '../lib/winner-card-assets';
-import { MemberLink, NomineeCard, PageHeading, State } from '../components/ui';
+import { MemberLink, MemberPhoto, NomineeCard, PageHeading, State } from '../components/ui';
 import '../styles/public-entry.css';
 
 const demoHistoricalWinners = demoAllWinners;
@@ -161,8 +161,9 @@ export function Winners({ hall = false }: { hall?: boolean }) {
                           memberId={w.discord_user_id}
                         >
                           <div className="winner-poster-media">
-                            <img
-                              src={poster ?? w.avatar_url ?? '/images/user.png'}
+                            <MemberPhoto
+                              member={w}
+                              artwork={poster}
                               alt=""
                               loading="lazy"
                             />
@@ -216,8 +217,8 @@ export function Winners({ hall = false }: { hall?: boolean }) {
                                   aria-label={`${w.rank}º lugar: ${w.display_name}, @${w.username}, ${w.category_name}${typeof w.percentage === 'number' ? `, ${w.percentage.toFixed(1)}% dos votos` : ''}`}
                                 >
                                   <div className="winner-poster-media">
-                                    <img
-                                      src={w.avatar_url ?? '/images/user.png'}
+                                    <MemberPhoto
+                                      member={w}
                                       alt=""
                                       loading="lazy"
                                     />
@@ -320,7 +321,7 @@ export function Member({ id }: { id: string }) {
         {q.data ? (
           <>
             <div className="profile-heading">
-              <img src={q.data.avatar_url ?? '/images/user.png'} alt="" />
+              <MemberPhoto member={q.data} alt="" />
               <PageHeading
                 eyebrow="UMA TRAJETÓRIA NA COMUNIDADE"
                 title={q.data.display_name}

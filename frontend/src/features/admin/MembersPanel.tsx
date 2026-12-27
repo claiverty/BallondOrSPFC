@@ -1,5 +1,8 @@
+import { MemberPhoto } from '../../components/ui';
 import { ArrowUpRight, Link2, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { demoMode, request } from '../../lib/auth';
 import { isOpen } from '@awards/contracts';
 import { Link } from 'react-router-dom';
 import { MemberSearch } from '../../components/MemberSearch';
@@ -15,6 +18,31 @@ export function MembersPanel({
   const [memberId, setMemberId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const selected = members.data?.find((member) => member.id === memberId);
+  const client = useQueryClient();
+  const refresh = useMutation({
+    mutationFn: async () => {
+      const ids = (members.data ?? []).filter((member) => member.is_linked).map((m) => m.id);
+      let updated = 0;
+      let unavailable = 0;
+      for (let start = 0; start < ids.length; start += 5) {
+        const result = await request<{ updated: number; unavailable: number }>(
+          '/admin/members/avatars',
+          'POST',
+          { member_ids: ids.slice(start, start + 5) },
+        );
+        updated += result.updated;
+        unavailable += result.unavailable;
+      }
+      return { updated, unavailable };
+    },
+    onSuccess: ({ updated, unavailable }) =>
+      setMessage(`Fotos atualizadas: ${updated}. Perfis indisponíveis no Discord: ${unavailable}.`),
+    onError: (error) => setMessage(error.message),
+    onSettled: () => {
+      for (const key of ['admin', 'member', 'winners', 'categories', 'records'])
+        client.invalidateQueries({ queryKey: [key] });
+    },
+  });
 
   const close = () => {
     setMemberId(null);
@@ -31,6 +59,15 @@ export function MembersPanel({
             continuam no mesmo perfil.
           </p>
         </div>
+        {!demoMode && auth.identity?.role === 'super_admin' && (
+          <button
+            className="button button-small"
+            disabled={refresh.isPending || !members.data?.length}
+            onClick={() => refresh.mutate()}
+          >
+            {refresh.isPending ? 'Atualizando fotos…' : 'Atualizar fotos do Discord'}
+          </button>
+        )}
         {isOpen(edition, 'nominations') && (
           <Link className="button button-small" to={`/${edition.slug}/nominations`}>
             Enviar indicações <ArrowUpRight size={16} />
@@ -43,7 +80,7 @@ export function MembersPanel({
       {members.data?.map((member) => (
         <div className="admin-list-row member-link-row" key={member.id}>
           {member.avatar_url ? (
-            <img src={member.avatar_url} alt="" />
+            <MemberPhoto member={member} alt="" />
           ) : (
             <div className="avatar-fallback" />
           )}

@@ -86,7 +86,7 @@ beforeAll(async () => {
         if (discordMemberLookupUnavailable) throw new Error('Discord unavailable');
         if (missingMember === 'nominee') throw new DiscordMemberNotFoundException();
         return {
-          user: { id, username: 'candidate' },
+          user: { id, username: 'candidate', avatar: 'new_photo' },
           roles: [],
           joined_at: '2025-01-01T00:00:00Z',
         };
@@ -175,6 +175,25 @@ async function admin() {
   await db.query("insert into awards.user_roles(user_id,role) values($1,'super_admin')", [profile]);
 }
 describe('Nest HTTP and transactional workflows', () => {
+  it('refreshes only linked member photos with super admin access', async () => {
+    const refresh = () =>
+      app.inject({
+        method: 'POST',
+        url: '/api/admin/members/avatars',
+        headers,
+        payload: { member_ids: [nominee] },
+      });
+    expect((await refresh()).statusCode).toBe(403);
+    await admin();
+    expect((await refresh()).json()).toEqual({ updated: 1, unavailable: 0 });
+    const [member] = await query('select * from awards.members where id=$1', [nominee]);
+    expect(member.display_name).toBe('Candidate');
+    expect(member.avatar_url).toContain('/new_photo.webp');
+    missingMember = 'nominee';
+    expect((await refresh()).json()).toEqual({ updated: 0, unavailable: 1 });
+    const [saved] = await query('select avatar_url from awards.members where id=$1', [nominee]);
+    expect(saved.avatar_url).toEqual(member.avatar_url);
+  });
   it('returns the selected current edition from the dedicated endpoint', async () => {
     const currentId = crypto.randomUUID();
     await db.query(

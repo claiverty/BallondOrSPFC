@@ -10,7 +10,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import type { Category, Edition, Nominee } from '@awards/contracts';
-import { Notice } from '../../components/ui';
+import { MemberPhoto, Notice } from '../../components/ui';
 import type { AdminContext } from './types';
 
 type RevealResult = NonNullable<AdminContext['results']['data']>[number];
@@ -78,16 +78,10 @@ function Portrait({
   name: string;
   className?: string;
 }) {
-  const [imageFailed, setImageFailed] = useState(!nominee?.avatar_url);
-
-  useEffect(() => {
-    setImageFailed(!nominee?.avatar_url);
-  }, [nominee?.avatar_url]);
-
   return (
     <span className={`reveal-portrait ${className}`} aria-hidden="true">
-      {nominee?.avatar_url && !imageFailed ? (
-        <img src={nominee.avatar_url} alt="" onError={() => setImageFailed(true)} />
+      {nominee?.avatar_url ? (
+        <MemberPhoto member={nominee} alt="" />
       ) : (
         <span className="reveal-portrait-fallback">{initials(name)}</span>
       )}

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, type ComponentProps } from 'react';
 import { AlertCircle, ArrowUpRight, Check } from 'lucide-react';
 import { Link, useLocation, type LinkProps } from 'react-router-dom';
 import { Nominee } from '@awards/contracts';
@@ -73,6 +73,32 @@ export function MemberLink({
     </Link>
   );
 }
+export function MemberPhoto({
+  member,
+  artwork,
+  ...props
+}: Omit<ComponentProps<'img'>, 'src' | 'onError'> & {
+  member: Pick<Nominee, 'discord_user_id' | 'avatar_url'>;
+  artwork?: string | null;
+}) {
+  const archive = `/images/Winners%202026/${member.discord_user_id}.webp`;
+  const sources = [...new Set([artwork, member.avatar_url, archive, '/images/user.png'])].filter(
+    (url): url is string => Boolean(url),
+  );
+  return (
+    <img
+      {...props}
+      key={sources.join('|')}
+      src={sources[0]}
+      onError={(event) => {
+        const image = event.currentTarget;
+        const next = sources[sources.indexOf(image.getAttribute('src') ?? '') + 1];
+        if (next) image.src = next;
+      }}
+    />
+  );
+}
+
 export function NomineeCard({
   nominee,
   selected,
@@ -86,7 +112,7 @@ export function NomineeCard({
     <>
       <div className="nominee-photo">
         {nominee.avatar_url ? (
-          <img src={nominee.avatar_url} alt="" loading="lazy" width="360" height="440" />
+          <MemberPhoto member={nominee} alt="" loading="lazy" width="360" height="440" />
         ) : (
           <div className="avatar-fallback">{nominee.display_name.slice(0, 2)}</div>
         )}

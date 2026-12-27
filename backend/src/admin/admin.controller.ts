@@ -226,6 +226,14 @@ class AdminController {
   @Get('members') members() {
     return this.membersService.members();
   }
+  @Post('members/avatars')
+  refreshAvatars(
+    @Req() r: AuthRequest,
+    @Body(new ZodPipe(z.object({ member_ids: z.array(id).min(1).max(5) })))
+    body: { member_ids: string[] },
+  ) {
+    return this.membersService.refreshAvatars(r.identity, body.member_ids);
+  }
   @ApiZodBody(LinkMemberSchema)
   @Patch('members/:member/link')
   linkMember(

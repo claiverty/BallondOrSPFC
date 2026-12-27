@@ -295,9 +295,20 @@ test('trajectory opens as a dialog from cards and direct profile links', async (
   await page.goto('/members/900000000000000003');
   await expect(page).toHaveURL(/\/hall-of-fame\?member=900000000000000003$/);
   await expect(dialog).toBeVisible();
+  const photo = dialog.locator('.profile-heading img');
+  await expect(photo).toHaveJSProperty('complete', true);
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await dialog.getByRole('button', { name: 'Fechar trajetória' }).click();
   await expect(dialog).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('trajectory keeps a visible photo when the profile image is unavailable', async ({ page }) => {
+  await page.route('**/images/Nominees/Theus.webp', (route) => route.abort());
+  await page.goto('/members/900000000000000003');
+  const photo = page.locator('.profile-heading img');
+  await expect(photo).toHaveAttribute('src', '/images/user.png');
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
 test('small screens keep the full podium and compact trajectory label', async ({ page }) => {

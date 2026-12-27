@@ -1,3 +1,4 @@
+import { MemberPhoto } from '../../components/ui';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AdminContext } from './types';
 import { GripVertical, Trash2 } from 'lucide-react';
@@ -160,7 +161,7 @@ export function NomineesPanel({
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 {n.avatar_url ? (
-                  <img src={n.avatar_url} alt="" className="nominee-classification-avatar" />
+                  <MemberPhoto member={n} alt="" className="nominee-classification-avatar" />
                 ) : (
                   <span className="nominee-classification-avatar nominee-classification-fallback">
                     {n.display_name.slice(0, 1).toUpperCase()}

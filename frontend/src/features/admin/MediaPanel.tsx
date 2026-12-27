@@ -1,3 +1,4 @@
+import { MemberPhoto } from '../../components/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Edition, Winner } from '@awards/contracts';
 import { ImagePlus, LoaderCircle, Trash2, Upload } from 'lucide-react';
@@ -23,6 +24,7 @@ type HallWinner = Pick<
   | 'nominee_id'
   | 'display_name'
   | 'username'
+  | 'discord_user_id'
   | 'avatar_url'
   | 'rank'
 > & { hall_of_fame_image_url: string | null };
@@ -143,11 +145,7 @@ export function MediaPanel({
         <div className="media-winner-grid">
           {winners.data.map((winner) => {
             const legacyArtwork = winnerCardAssets[`${winner.year}:${winner.category_slug}`];
-            const image =
-              winner.hall_of_fame_image_url ??
-              legacyArtwork ??
-              winner.avatar_url ??
-              '/images/user.png';
+            const image = winner.hall_of_fame_image_url ?? legacyArtwork;
             const artworkState = winner.hall_of_fame_image_url
               ? 'Arte personalizada'
               : legacyArtwork
@@ -157,8 +155,9 @@ export function MediaPanel({
             return (
               <article className="media-winner-card" key={winner.category_id}>
                 <div className="media-winner-preview">
-                  <img
-                    src={image}
+                  <MemberPhoto
+                    member={winner}
+                    artwork={image}
                     alt={`Prévia de ${winner.display_name}, vencedor de ${winner.category_name}`}
                     loading="lazy"
                     width="360"
