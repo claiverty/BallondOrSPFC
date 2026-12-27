@@ -61,6 +61,12 @@ test('history shows only current and closed editions in descending order', async
   await page.goto('/history');
   await expect(page.locator('.history-year')).toHaveText(['2026', '2025', '2024']);
   await expect(page.getByText('2027', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.history-list a').first()).toHaveAttribute('href', '/2026');
+  await page.locator('.history-list a').filter({ hasText: '2025' }).click();
+  await expect(page).toHaveURL(/\/hall-of-fame\?edition=2025$/);
+  await expect(page.locator('.winner-edition h2')).toHaveText(['Vencedores — 2025']);
+  await page.getByRole('link', { name: 'Ver todas as edições' }).click();
+  await expect(page.locator('.winner-edition h2')).toHaveCount(2);
 });
 test('edition schedule opens the themed calendar and accepts a local time', async ({ page }) => {
   await page.goto('/admin/edition');

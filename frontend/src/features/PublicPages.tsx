@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, ArrowRight, Medal, PictureInPicture2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { phaseLabels, Nominee } from '@awards/contracts';
@@ -102,9 +102,12 @@ export function Nominees({ categoriesOnly = false }: { categoriesOnly?: boolean 
 }
 export function Winners({ hall = false }: { hall?: boolean }) {
   const { slug } = useParams();
+  const [params] = useSearchParams();
+  const selectedEdition = hall ? params.get('edition') : null;
   const winners = useWinners(hall ? undefined : slug);
   const editions = Array.from(
     (winners.data ?? []).reduce((groups, winner) => {
+      if (selectedEdition && winner.edition_slug !== selectedEdition) return groups;
       const current = groups.get(winner.year) ?? [];
       current.push(winner);
       groups.set(winner.year, current);
@@ -123,7 +126,12 @@ export function Winners({ hall = false }: { hall?: boolean }) {
               : 'A comunidade escolheu. Este é o lugar de quem merece ser lembrado.'
           }
         />
-        {!winners.data?.length ? (
+        {selectedEdition && (
+          <Link className="text-link" to="/hall-of-fame">
+            Ver todas as edições <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        )}
+        {!editions.length ? (
           <div className="empty">
             <Medal size={36} aria-hidden="true" />
             <h2>O grande momento está chegando.</h2>
@@ -260,7 +268,14 @@ export function History() {
         />
         <div className="history-list">
           {visibleEditions?.map((e) => (
-            <Link to={`/${e.slug}`} key={e.id}>
+            <Link
+              to={
+                ['RESULTS_PUBLISHED', 'ARCHIVED'].includes(e.status)
+                  ? `/hall-of-fame?edition=${encodeURIComponent(e.slug)}`
+                  : `/${e.slug}`
+              }
+              key={e.id}
+            >
               <span className="history-year">{e.year}</span>
               <div>
                 <span className="eyebrow">{phaseLabels[e.status]}</span>
